@@ -1,4 +1,5 @@
 import os
+import io
 import json
 import requests
 from datetime import datetime, timezone
@@ -62,7 +63,8 @@ def load_to_bigquery(row_data):
     )
 
     json_line = json.dumps(row_data) + "\n"
-    job = client.load_table_from_string(json_line, table_id, job_config=job_config)
+    string_file_stream = io.StringIO(json_line)
+    job = client.load_table_from_file(string_file_stream, table_id, job_config=job_config)
     job.result() 
     print("Successfully loaded rows to BigQuery.")
 
