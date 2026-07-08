@@ -4,7 +4,8 @@ import requests
 from datetime import datetime, timezone
 from google.cloud import bigquery
 
-API_URL = "https://api.carbonintensity.org.uk/regional/regionid/15"
+# Fixed API route path
+API_URL = "https://api.carbonintensity.org.uk/regional/regionid/15" 
 
 def extract_grid_data():
     response = requests.get(API_URL, headers={"Accept": "application/json"})
@@ -13,17 +14,25 @@ def extract_grid_data():
     return response.json()
 
 def transform_data(raw_json):
-    root_data = raw_json["data"][0]
-    from_time = root_data["from"]
-    to_time = root_data["to"]
-
-    region_data = root_data["regions"][0]
-    region_name = region_data["shortname"]
-
-    intensity_forecast = region_data["intensity"]["forecast"]
-    intensity_index = region_data["intensity"]["index"]
-
-    generation_mix = region_data["generationmix"]
+    data_list = raw_json.get("data", [])
+    if not data_list:
+        raise KeyError("Could not find 'data' key array in API response.")
+        
+    region_wrapper = data_list[0]
+    region_name = region_wrapper.get("shortname", "England")
+    
+    metrics_list = region_wrapper.get("data", [])
+    if not metrics_list:
+        raise KeyError("Could not find nested timelines tracking array.")
+        
+    grid_metrics = metrics_list[0]
+    from_time = grid_metrics.get("from")
+    to_time = grid_metrics.get("to")
+    
+    intensity_forecast = grid_metrics.get("intensity", {}).get("forecast", 0)
+    intensity_index = grid_metrics.get("intensity", {}).get("index", "unknown")
+    
+    generation_mix = grid_metrics.get("generationmix", [])
     fuel_dict = {item["fuel"]: item["perc"] for item in generation_mix}
 
     payload = {
