@@ -1,7 +1,8 @@
 import os
+import json
 import requests
 import pandas as pd
-from datetime import datetime
+from datetime import datetime,timezone
 from google.cloud import bigquery
 
 
@@ -21,7 +22,7 @@ def transform_data(raw_json):
     region_data = root_data["regions"][0]
     region_name = region_data["shortname"]
 
-    intensity_forecast = region_data["intensity"]["forcast"]
+    intensity_forecast = region_data["intensity"]["forecast"]
     intensity_index = region_data["intensity"]["index"]
 
     generation_mix = region_data["generationmix"]
@@ -46,7 +47,7 @@ def transform_data(raw_json):
 
 def load_to_bigquery(row_data):
     client = bigquery.Client()
-    table_id = "carbon-monitor-pipeline.carbon_data.grid-metrics"
+    table_id = "carbon-monitor-pipeline.carbon_data.grid_metrics"
 
     job_config = bigquery.LoadJobConfig(
         write_disposition = "WRITE_APPEND",
