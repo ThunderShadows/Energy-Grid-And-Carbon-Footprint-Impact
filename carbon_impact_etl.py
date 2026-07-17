@@ -5,7 +5,7 @@ import requests
 from datetime import datetime, timezone
 from google.cloud import bigquery
 
-# Fixed API route path
+# Fixed API route path (/england endpoint can also be included)
 API_URL = "https://api.carbonintensity.org.uk/regional/regionid/15" 
 
 def extract_grid_data():
