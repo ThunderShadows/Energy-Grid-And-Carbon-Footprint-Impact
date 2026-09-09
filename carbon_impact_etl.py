@@ -53,6 +53,21 @@ def transform_data(raw_json):
      
     return payload
 
+SCHEMA = [
+    bigquery.SchemaField("region", "STRING"),
+    bigquery.SchemaField("window_start", "STRING"),
+    bigquery.SchemaField("window_end", "STRING"),
+    bigquery.SchemaField("emission_of_carbon_dioxide_per_kWh_of_electricity", "FLOAT"),
+    bigquery.SchemaField("intensity_level", "STRING"),
+    bigquery.SchemaField("solar_percentage", "FLOAT"),
+    bigquery.SchemaField("wind_percentage", "FLOAT"),
+    bigquery.SchemaField("coal_percentage", "FLOAT"),
+    bigquery.SchemaField("gas_percentage", "FLOAT"),
+    bigquery.SchemaField("nuclear_percentage", "FLOAT"),
+    bigquery.SchemaField("processed_with_formatter", "BOOLEAN"),
+    bigquery.SchemaField("updated_at", "STRING"),
+]
+
 def load_to_bigquery(row_data):
     client = bigquery.Client()
     table_id = "carbon-monitor-pipeline.carbon_data.grid_metrics"
@@ -60,12 +75,18 @@ def load_to_bigquery(row_data):
     job_config = bigquery.LoadJobConfig(
         write_disposition="WRITE_APPEND",
         source_format=bigquery.SourceFormat.NEWLINE_DELIMITED_JSON,
+        schema=SCHEMA,
     )
 
     json_line = json.dumps(row_data) + "\n"
     string_file_stream = io.StringIO(json_line)
     job = client.load_table_from_file(string_file_stream, table_id, job_config=job_config)
-    job.result() 
+    try:
+        job.result()
+    except Exception:
+        for error in job.errors or []:
+            print(f"BigQuery load error: {error}")
+        raise
     print("Successfully loaded rows to BigQuery.")
 
 def run_pipeline():
